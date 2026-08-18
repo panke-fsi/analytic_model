@@ -84,7 +84,7 @@ def _smooth(x, w):
 # ---------------- 求解器 ----------------
 def solve_compressible(unit, t_src, Q_src, gamma1=2.0, k_minor=2.0,
                        beta_tank=0.0, radiator=False, gamma_rad=1.5,
-                       T=None, dt=2e-5, C1_override=None):
+                       T=None, dt=2e-5, C1_override=None, V_rad_override=None):
     g = UNITS[unit]
     A1, L1, a1, b1 = pipe_LRab(g['d_pipe'], g['l_pipe'], gamma1, k_minor)
     # C1_override 用于"油不可压+油箱柔性"模式: C1 = beta·C_oil (只剩油箱壁液容)
@@ -93,7 +93,12 @@ def solve_compressible(unit, t_src, Q_src, gamma1=2.0, k_minor=2.0,
     if rad:
         Aa, La, aa, ba = pipe_LRab(g['d_rad'], g['l_rad_a'], gamma_rad, k_minor)
         Ab, Lb, ab, bb = pipe_LRab(g['d_rad'], g['l_rad_b'], gamma_rad, k_minor)
-        C2 = g['V_rad'] / K_OIL
+        # V_rad_override (SPEC 2a 纯增量扩展, 2026-08-18): 默认 None 时逐位等同原行为;
+        # 给出时用连续散热器容积覆盖 UNITS 表值。V_rad->0 使 C2->0, dP2=(qa-qb)/C2 除零, 故守门。
+        V_rad_eff = g['V_rad'] if V_rad_override is None else float(V_rad_override)
+        if not V_rad_eff > 0.0:
+            raise ValueError('V_rad 必须 > 0 (C2 = V_rad/K_OIL 为零会除零奇点): 收到 %r' % (V_rad_eff,))
+        C2 = V_rad_eff / K_OIL
     T = T or t_src[-1]
     n = int(T/dt)
     tq = t_src; Qq = Q_src

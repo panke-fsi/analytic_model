@@ -1,0 +1,17 @@
+# requirements.txt — ML 代理模型一期 (SPEC §5: 依赖只允许 numpy/scikit-learn/pandas/matplotlib + 可选 pyarrow)
+# 锁版本; 生成环境 Python 3.13.0
+
+numpy==2.4.2
+pandas==2.3.3
+scikit-learn==1.9.0
+matplotlib==3.11.0
+joblib==1.5.3
+# pyarrow            # 可选: 写 parquet; 本机未安装, dataset 以 CSV 落盘(SPEC §2 允许)
+
+# --- 传递依赖(由 scikit-learn 拉入, 记录实测版本以便复现) ---
+scipy==1.18.0
+threadpoolctl==3.6.0
+narwhals==2.9.0
+
+# --- 开发/测试 ---
+pytest==9.1.1

@@ -1,0 +1,78 @@
+{
+  "dataset": "dataset.csv",
+  "n": 50,
+  "seed": 42,
+  "strata_bins": 5,
+  "features": [
+    "gamma1",
+    "log1p_beta",
+    "V_rad",
+    "s"
+  ],
+  "target": "log_u_peak",
+  "mape_formula": "mean(|u_hat - u| / u), 原尺度",
+  "rmse_log_formula": "sqrt(mean((log u_hat - log u)^2))",
+  "gp_max_train": 0,
+  "models": {
+    "GP": {
+      "fit_seconds": 0.06,
+      "n_train_used": 40,
+      "n_train": 40,
+      "n_test": 10,
+      "train_mape": 0.013824919777585857,
+      "train_rmse_log": 0.01954712898797711,
+      "test_log_sigma_mean": 0.04492040091063427,
+      "test_mape": 0.03980878921727431,
+      "test_rmse_log": 0.0539971311760159,
+      "cv5": {
+        "mape_mean": 0.0485426326180212,
+        "mape_std": 0.01631314238005232,
+        "rmse_log_mean": 0.06575228757042638,
+        "rmse_log_std": 0.024457041643801993,
+        "folds": 5,
+        "mape_folds": [
+          0.04981899250427845,
+          0.06804385173778169,
+          0.04771871714928601,
+          0.05791668259755842,
+          0.01921491910120142
+        ]
+      },
+      "cv_seconds": 0.8,
+      "test_mape_by_layer": {
+        "continuous": 0.031392971640393307,
+        "no_radiator": 0.11555114740920333
+      },
+      "kernel": "6.12**2 * Matern(length_scale=[33.8, 11.8, 47.7, 8.4], nu=2.5) + WhiteKernel(noise_level=0.00105)"
+    },
+    "RF": {
+      "fit_seconds": 0.42,
+      "n_train_used": 40,
+      "n_train": 40,
+      "n_test": 10,
+      "train_mape": 0.09880130886578582,
+      "train_rmse_log": 0.12289918546092245,
+      "test_mape": 0.2052554844596909,
+      "test_rmse_log": 0.2899485622279515,
+      "cv5": {
+        "mape_mean": 0.2950884400224573,
+        "mape_std": 0.0968472400586998,
+        "rmse_log_mean": 0.3443242373557662,
+        "rmse_log_std": 0.05466059540598097,
+        "folds": 5,
+        "mape_folds": [
+          0.33250414905018466,
+          0.1584925525061588,
+          0.2903991641067446,
+          0.24352885173145544,
+          0.45051748271774317
+        ]
+      },
+      "cv_seconds": 2.2,
+      "test_mape_by_layer": {
+        "continuous": 0.22743747285384522,
+        "no_radiator": 0.005617588912312094
+      }
+    }
+  }
+}

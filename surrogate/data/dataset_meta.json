@@ -1,0 +1,25 @@
+{
+  "n": 50,
+  "seed": 42,
+  "sha256": "de2abafb9ceaac9f606b847ebaf0a730cb2183f8a3c0b846fe78baba5ae94483",
+  "elapsed_sec": 18.7,
+  "jobs": 1,
+  "unit": "110",
+  "k_minor": 2.0,
+  "T_window": 0.3,
+  "dt_src": 0.0001,
+  "peak_window_s": [
+    0.0,
+    0.15
+  ],
+  "base_q_peak": 0.0004063,
+  "layer_counts": {
+    "continuous": 40,
+    "no_radiator": 8,
+    "rigid_tank": 2
+  },
+  "u_peak_min": 0.00014975956979257138,
+  "u_peak_max": 0.0045413375648672505,
+  "dynamic_range": 30.324189440163025,
+  "out": "dataset.csv"
+}
