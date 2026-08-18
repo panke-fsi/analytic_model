@@ -56,3 +56,92 @@ results.csv 从仿真机丢进 00_INBOX，定标即可执行。**
 3. **150ms 记录的可辨识边界**：包络带（4~5Hz）在 150ms 内不足 3/4 周期，
    其参数（f_H、阻尼、包络响应幅值）在**任何域**都不能从该记录辨识——
    定标只对 ≥20Hz 内容合法；包络带结论 = 模型外推（申明假设）或动用 restart 延长（08-12 决策留的后手）。
+
+---
+
+# surrogate/ — ML 代理模型一期方法卡（2026-08-18 交付）
+
+一句话:用本解析模型批量造数据,训练 sklearn 代理模型,把 4 个油路参数 → 继电器管流速峰值
+的一次求解从 **~0.4 s** 压到 **~0.1 ms**(GP 单点推理),给 ④ 算例留了盲测钩子。
+
+## 数据来源
+- **唯一数据源 = 本仓库的 `analytic_model.py`**(不含任何 CFD 数据)。
+  每个样本 = 一次 `q_synthetic('110')` 造源 + 一次 `solve_compressible` RK4 积分 + `peaks()` 取峰。
+- 固定量(与定标口径一致,不参与采样):机组 `110`、`K_minor=2.0`、窗口 `T=0.30 s`、
+  源步长 `dt_src=1e-4`、求解步长 `dt=2e-5`、取峰窗 `0~150 ms`、基线 `q_peak=4.063e-4 m³/s`。
+- 规模 N=2000,种子 42,`joblib` 10 进程,耗时 **198 s**(0.10 s/样本)。
+- 落盘 `surrogate/data/dataset.csv`(本机装不上 pyarrow,SPEC §2 允许 CSV)+ `dataset_meta.json`。
+- **可复现**:`sha256=da6e39b04120690c70fc20dae7ce6912…`;jobs=10 与 jobs=6 两次独立运行逐位一致。
+
+## 参数域(三层拉丁超立方)
+| 层 | 占比 | γ₁ | β(油箱柔度) | V_rad [m³] | s(源幅值缩放) |
+|---|---|---|---|---|---|
+| 连续层 `radiator=True` | 80% (1600) | [1.5, 3.5] 均匀 | [0.01, 100] 对数均匀 | [0.5, 4.0] 均匀 | [0.5, 2.0] 均匀 |
+| 无散热器层 `radiator=False` | 15% (300) | 同上 | 同上 | 特征记 0 | 同上 |
+| 刚性油箱层 `radiator=True` | 5% (100) | 同上 | **0** | [0.5, 4.0] 均匀 | 同上 |
+
+**奇点防守**:`radiator=True` 且 `V_rad < 0.5` 一律禁止 —— C₂=V_rad/K→0 会让 `dP2=(qa-qb)/C2`
+除零。采样域已避开,`gen_dataset._assert_domain` / `evaluate` / 内核三处都有断言。
+
+**内核改动仅此一处(SPEC §2a 纯增量)**:`solve_compressible(..., V_rad_override=None)`。
+默认 `None` 时逐位等同原行为(pytest 有位相等断言);回归卫兵
+`python surrogate/regression/check_regression.py` 校验 `--scenarios` 输出与基准逐字一致。
+
+## 模型
+- 输入 4 维 → 特征 `[γ₁, log1p(β), V_rad, s]`,`StandardScaler` 标准化。
+- **训练目标 `log(u_peak)`**,不是原值 —— 数据集 u_peak 跨 **225 倍**动态范围
+  (3.602e-05 ~ 8.091e-03 m/s)。
+- 两个基线(SPEC §3 禁止贪大):
+  - `GaussianProcessRegressor`,核 = `C·Matern(ν=2.5, ARD 4维) + WhiteKernel`,`normalize_y=True`,
+    2 次重启;给预测均值 **+ 方差**(log 域 σ,原尺度对应乘性带 `u·exp(±2σ)`)。
+  - `RandomForestRegressor`,500 棵树。
+- 切分:held-out 20%,按 **(层 × log β 分箱)** 分层抽样,种子 42(共 400 个测试样本,5 个 β 箱)。
+
+## 指标(公式写死在此)
+- **MAPE = mean( |û − u| / u )**,原尺度(不是 log 域)。
+- **RMSE_log = sqrt( mean( (log û − log u)² ) )**。
+- 5 折 CV = `KFold(n_splits=5, shuffle=True, random_state=42)`,在训练集内部跑。
+
+| 模型 | held-out MAPE | held-out RMSE_log | 5 折 CV MAPE | 5 折 CV RMSE_log | 拟合耗时 |
+|---|---|---|---|---|---|
+| **GP (Matern)** | **0.676%** | 0.0099 | 0.720% ± 0.041% | 0.0112 ± 0.0006 | 89 s |
+| **RF (500 trees)** | **6.078%** | 0.0802 | 7.073% ± 0.280% | 0.0918 ± 0.0046 | 0.5 s |
+
+分层 held-out MAPE(GP):连续 0.68% /
+无散热器 0.69% / 刚性 0.65% —— 各层均匀,无薄弱层。
+响应面上另取 35 个**解析模型直算**校验点:相对误差 中位 0.28% / 最大 4.53%。
+
+## 已知局限(论文/汇报须申明)
+1. **单输出**:只预测 150 ms 窗内 |u| 峰值。压力峰、达峰时刻、多机组(100)、CFD 数据训练、
+   部署/界面 —— 全部在 SPEC §6 边界外,本期不做(见 roadmap)。
+2. **参数域外不外推**:γ₁∈[1.5,3.5]、β∈{0}∪[0.01,100]、V_rad∈[0.5,4.0]、s∈[0.5,2.0]。
+   越域预测无效;`radiator=True` 且 V_rad<0.5 直接报错(除零奇点)。
+3. **源波形为合成锚定**:`q_synthetic` 的 Q(t)=k·d(i²)/dt 只锚定峰值到 ② 实测 4.063e-4 m³/s,
+   相位/包络细节不可信(同本 README「已知局限」第 1 条)。**真 Q(t) 定标后,数据集与两个模型
+   都必须重新生成、重新训练**;代理模型继承解析模型的全部物理局限,它只学解析模型,不学真实。
+
+## 用法
+```
+python surrogate/gen_dataset.py --n 2000 --jobs 10     # 造数据(154 s)
+python surrogate/train_surrogate.py                    # 训 GP+RF, 写 metrics.json
+python surrogate/make_figures.py --check-grid 7 5      # 两张 300dpi 图
+python surrogate/predict_case4.py                      # ④ 盲测两行 + 写 PREDICTION_case4.md
+python surrogate/regression/check_regression.py        # 内核回归卫兵
+python -m pytest surrogate/tests/ -v                   # 10 项冒烟/复现测试
+```
+
+## 产物清单
+| 文件 | 作用 |
+|---|---|
+| `surrogate/gen_dataset.py` | 三层 LHS 采样 + 批量调解析模型 + 复现哈希 |
+| `surrogate/train_surrogate.py` | GP/RF 训练、分层切分、MAPE/RMSE_log/5折CV |
+| `surrogate/surrogate_io.py` | 特征约定与模型存取(dict 打包,不依赖自定义类) |
+| `surrogate/make_figures.py` | 图1 预测vs真值散点、图2 β×V_rad 响应面切片 |
+| `surrogate/predict_case4.py` | ④ 盲测两行输出 + 生成 PREDICTION_case4.md |
+| `surrogate/PREDICTION_case4.md` | **④ 盲测件(CFD 出数前提交,时间戳即证据)** |
+| `surrogate/data/dataset.csv` + `dataset_meta.json` | N=2000 数据集 + 元信息/哈希 |
+| `surrogate/models/{gp,rf}.joblib` + `split.json` | 训好的模型 + 测试集索引 |
+| `surrogate/metrics.json` | 全部指标(README 表格的数据源) |
+| `surrogate/figures/*.png` | 两张 300 dpi 图 |
+| `surrogate/regression/baseline.txt` + `check_regression.py` | 内核回归基准与卫兵 |
+| `surrogate/tests/test_surrogate.py` | pytest |
