@@ -76,9 +76,11 @@ def make_strata(df, n_bins=5):
 
 # ---------------- 模型 ----------------
 def build_gp(n_restarts=2):
-    kernel = (ConstantKernel(1.0, (1e-3, 1e3))
+    # 边界放宽自 (1e-3,1e3)/(1e-2,1e3): n=1600 上 constant_value 顶到上界 1e3,
+    # 说明响应在标准化输入下非常平滑(长度尺度大, 需要大幅度补偿), 卡边界会欠拟合。
+    kernel = (ConstantKernel(1.0, (1e-3, 1e6))
               * Matern(length_scale=np.ones(len(FEATURES)),
-                       length_scale_bounds=(1e-2, 1e3), nu=2.5)
+                       length_scale_bounds=(1e-2, 1e4), nu=2.5)
               + WhiteKernel(1e-4, (1e-12, 1e0)))
     return GaussianProcessRegressor(kernel=kernel, normalize_y=True,
                                     n_restarts_optimizer=n_restarts, random_state=SEED)
