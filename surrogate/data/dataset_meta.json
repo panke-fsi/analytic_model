@@ -1,9 +1,9 @@
 {
-  "n": 50,
+  "n": 2000,
   "seed": 42,
-  "sha256": "de2abafb9ceaac9f606b847ebaf0a730cb2183f8a3c0b846fe78baba5ae94483",
-  "elapsed_sec": 18.7,
-  "jobs": 1,
+  "sha256": "da6e39b04120690c70fc20dae7ce6912fde5e643bd9fc9f394fcf69e7393983f",
+  "elapsed_sec": 198.5,
+  "jobs": 6,
   "unit": "110",
   "k_minor": 2.0,
   "T_window": 0.3,
@@ -14,12 +14,12 @@
   ],
   "base_q_peak": 0.0004063,
   "layer_counts": {
-    "continuous": 40,
-    "no_radiator": 8,
-    "rigid_tank": 2
+    "continuous": 1600,
+    "no_radiator": 300,
+    "rigid_tank": 100
   },
-  "u_peak_min": 0.00014975956979257138,
-  "u_peak_max": 0.0045413375648672505,
-  "dynamic_range": 30.324189440163025,
-  "out": "dataset.csv"
+  "u_peak_min": 3.602152643615824e-05,
+  "u_peak_max": 0.008090837338353682,
+  "dynamic_range": 224.61117389606613,
+  "out": "repro_dataset.csv"
 }
