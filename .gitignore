@@ -1,2 +1,37 @@
+# ---- 用户工程数据 / 仿真结果：一律不进仓 ----
+# 定标输入是 postproc 流水线导出的 results.csv，属未发表数据，不进仓。
+results.csv
+*_results.csv
+0_results.csv
+*.cas
+*.cas.gz
+*.cas.h5
+*.dat
+*.dat.gz
+*.dat.h5
+
+# ---- 本机绝对路径产物 ----
+# calibration.json 由 --calibrate 生成，会记录定标输入的来源路径。
+# 仓库里那一份已脱敏；如果你在本机重跑定标，提交前请再检查一次 source 字段。
+
+# ---- Python ----
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# ---- 运行产物 ----
+repro_dataset.csv
+*.log
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

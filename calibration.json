@@ -6,7 +6,7 @@
   "unit": "110",
   "radiator": false,
   "beta_tank": 0.0,
-  "source": "D:\\CLAUDE CODE\\00_INBOX\\0_results.csv",
+  "source": "0_results.csv",
   "cost_curve_round1": [
     [
       1.0,
@@ -92,5 +92,6 @@
       4.0,
       1.19998
     ]
-  ]
+  ],
+  "source_note": "原始路径已脱敏；这里只记文件名，实际定标输入由命令行参数给出"
 }

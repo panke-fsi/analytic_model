@@ -25,7 +25,7 @@ results.csv 接口(SPEC §8): t_ms,u_avg_signed,mdot_half,mdot_full,p_avg,V_dy,V
 
 置信度声明:
   - 几何参数来自 1_STATE.md v3; 未定标前 gamma1=2.0 (先验 1.5~2.5), 峰值有 ±40% 级不确定
-  - 合成源 Q(t) 仅锚定 110 不可压实测峰 4.06e-4 m³/s, 波形为 i(t)² 拟合, 相位细节不可信
+  - 合成源 Q(t) 仅锚定 110 不可压实测峰[见论文], 波形为 i(t)² 拟合, 相位细节不可信
   - 100 机组源强按端饼力比 0.1 缩放, 置信度低, 结论只作量级判断
 """
 import sys, json, argparse
@@ -38,7 +38,7 @@ MU    = 5.96e-3          # Pa·s (60C 定案)
 UNITS = {
     '110': dict(V_oil=2.0,  d_pipe=0.08, l_pipe=2.45, has_rad=True,
                 V_rad=2.0, d_rad=0.16, l_rad_a=2.35, l_rad_b=2.35,
-                q_peak=4.063e-4,     # 锚点: ②实测 0.0799 m/s × A_mon 5.0847e-3 m2
+                q_peak=4.063e-4,     # 锚点: ②不可压算例实测流速峰 × A_mon (数值出处见论文)
                 A_mon=5.08472e-3),   # 监测面实测面积(全模)=2×0.00254236, 与几何差1.2%
     '100': dict(V_oil=0.27, d_pipe=0.05, l_pipe=0.9,  has_rad=False,
                 q_peak=4.063e-5),   # 110 × 端饼力比0.1, 低置信, 可用 --qpeak 覆盖
